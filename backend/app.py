@@ -105,6 +105,13 @@ def find_analysis(request: Request, analysis_id: str) -> dict:
 
 
 # ---------- API ----------
+@app.get("/api/ping", include_in_schema=False)
+def ping():
+    """Wake-up check for the external loading page (GitHub Pages). Public, returns nothing sensitive."""
+    return Response('{"ok":true,"app":"ThreatLens"}', media_type="application/json",
+                    headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"})
+
+
 @app.get("/api/library")
 def library():
     """Scam Library content: scam types, real cases with sources, cyber laws, where to report."""

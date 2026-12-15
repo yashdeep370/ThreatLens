@@ -149,7 +149,7 @@ computed or curated, not generated, so the LLM only explains them.
 
 **Q: Isn't the URL model's reputation list cheating?**
 No, it's a standard layer (browsers use Safe Browsing and allowlists). It's transparent: the report shows
-when it overrides the model, and a very confident malicious verdict (≥90%) is still flagged on a trusted domain.
+when it overrides the model, and a malicious verdict is still flagged on a trusted domain if the URL shows abuse signs (a redirect to another site, a hidden "@" target or a file download).
 
 **Q: What happens with attack types the model was never trained on?**
 We tested it (`data/test_uploads/04_unseen_attack_types.csv`; Bot, Web Attack and Infiltration were

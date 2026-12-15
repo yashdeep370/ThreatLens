@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThreatLens · Starting up</title>
+<meta name="description" content="ThreatLens: AI-assisted threat detection and security assessment. Waking up the secure server.">
+<meta property="og:title" content="ThreatLens: AI-assisted threat detection">
+<meta property="og:description" content="Detect, explain and recommend: ML-powered network and website threat analysis with an AI security assistant.">
+<link rel="icon" href="favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --text: #eef1fa; --muted: #98a3bd; --line: rgba(255,255,255,.1); --violet: #a78bfa; --cyan: #22d3ee; --green: #4ade80; }
+  * { box-sizing: border-box; }
+  html { background: #070a16; }
+  body { margin: 0; min-height: 100vh; color: var(--text); font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    display: grid; place-items: center; align-content: center; overflow-x: hidden; background: transparent; }
+
+  /* drifting aurora + stars, same mood as the site */
+  body::before { content: ""; position: fixed; inset: -10%; z-index: -2; pointer-events: none;
+    background:
+      radial-gradient(38% 34% at 18% 20%, rgba(124,92,255,.32), transparent 70%),
+      radial-gradient(34% 30% at 84% 14%, rgba(34,211,238,.20), transparent 70%),
+      radial-gradient(40% 36% at 72% 86%, rgba(236,72,153,.15), transparent 70%),
+      radial-gradient(36% 32% at 20% 92%, rgba(59,130,246,.18), transparent 70%);
+    filter: blur(10px); animation: drift 26s ease-in-out infinite alternate; }
+  @keyframes drift { to { transform: translate3d(-3%, 2%, 0) scale(1.06); } }
+  .stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, #fff, transparent), radial-gradient(1px 1px at 30% 70%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 55% 15%, #fff, transparent), radial-gradient(1px 1px at 75% 45%, #fff, transparent),
+      radial-gradient(1px 1px at 88% 80%, #fff, transparent), radial-gradient(1.5px 1.5px at 20% 88%, #fff, transparent),
+      radial-gradient(1px 1px at 65% 92%, #fff, transparent), radial-gradient(1px 1px at 42% 38%, #fff, transparent),
+      radial-gradient(1px 1px at 92% 22%, #fff, transparent), radial-gradient(1px 1px at 5% 55%, #fff, transparent);
+    animation: twinkle 5s ease-in-out infinite alternate; }
+  @keyframes twinkle { from { opacity: .35; } to { opacity: .7; } }
+
+  main { width: min(560px, calc(100vw - 32px)); text-align: center; padding: 24px 0; }
+
+  /* logo inside a radar */
+  .radar { position: relative; width: 210px; height: 210px; margin: 0 auto 28px; }
+  .ring { position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(103,232,249,.22); }
+  .ring.r2 { inset: 26px; border-color: rgba(167,139,250,.25); }
+  .ring.r3 { inset: -22px; border-color: rgba(255,255,255,.06); }
+  .sweep { position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(34,211,238,.55), rgba(34,211,238,0) 70deg, transparent 360deg);
+    -webkit-mask: radial-gradient(circle, transparent 42%, #000 43%); mask: radial-gradient(circle, transparent 42%, #000 43%);
+    animation: spin 2.6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .blip { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #f472b6; box-shadow: 0 0 12px #f472b6; opacity: 0; animation: blip 2.6s ease-out infinite; }
+  .blip.b1 { top: 22%; left: 78%; animation-delay: .35s; }
+  .blip.b2 { top: 74%; left: 16%; animation-delay: 1.4s; }
+  .blip.b3 { top: 84%; left: 70%; animation-delay: 2s; }
+  @keyframes blip { 0%, 100% { opacity: 0; transform: scale(.6); } 12% { opacity: 1; transform: scale(1); } 60% { opacity: 0; } }
+  .logo { position: absolute; inset: 55px; border-radius: 26px; background: url("logo.png") center / cover;
+    box-shadow: 0 0 40px rgba(34,211,238,.45), 0 0 80px rgba(124,92,255,.25); animation: breathe 2.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { box-shadow: 0 0 56px rgba(34,211,238,.65), 0 0 110px rgba(124,92,255,.35); transform: scale(1.03); } }
+  .ready .sweep { animation-duration: .9s; background: conic-gradient(from 0deg, rgba(74,222,128,.6), transparent 80deg, transparent 360deg); }
+
+  h1 { margin: 0; font-size: clamp(38px, 7vw, 54px); font-weight: 700; letter-spacing: -.02em;
+    background: linear-gradient(180deg, #fff, #c9c3ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .status { margin: 10px 0 0; font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-size: clamp(22px, 4.4vw, 28px); color: #dcd6ff; min-height: 1.3em; }
+  .status .dots::after { content: ""; animation: dots 1.4s steps(4) infinite; }
+  @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+
+  .bar { margin: 28px auto 10px; height: 8px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; border: 1px solid var(--line); }
+  .bar span { display: block; height: 100%; width: 0; border-radius: 99px; position: relative; overflow: hidden;
+    background: linear-gradient(90deg, #7c5cff, #22d3ee); box-shadow: 0 0 16px rgba(34,211,238,.6); transition: width .6s ease; }
+  .bar span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: shine 1.6s linear infinite; }
+  @keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  .ready .bar span { background: linear-gradient(90deg, #22c55e, #4ade80); box-shadow: 0 0 16px rgba(74,222,128,.7); }
+  .meta { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
+
+  .steps { list-style: none; padding: 16px 18px; margin: 22px 0 0; text-align: left; border-radius: 20px; border: 1px solid var(--line);
+    background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 18px 50px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.1); }
+  .steps li { display: flex; align-items: center; gap: 12px; padding: 7px 2px; font-size: 14.5px; color: #6f7a94; transition: color .4s ease; }
+  .steps li i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.18); display: grid; place-items: center; font-style: normal; font-size: 11px; }
+  .steps li.active { color: var(--text); }
+  .steps li.active i { border-color: var(--cyan); border-top-color: transparent; animation: spin .8s linear infinite; }
+  .steps li.done { color: #c9d1e6; }
+  .steps li.done i { border-color: var(--green); background: rgba(74,222,128,.15); color: var(--green); animation: none; }
+  .steps li.done i::before { content: "✓"; }
+
+  .note { margin: 18px 0 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .note a, .skip { color: #c4b5fd; }
+  .skip { display: inline-block; margin-top: 10px; font-size: 13px; text-decoration: none; border-bottom: 1px solid rgba(196,181,253,.4); }
+  .skip:hover { color: #fff; }
+  .slow { display: none; margin-top: 14px; font-size: 13.5px; color: #fde68a; }
+  .slow.show { display: block; }
+  footer { margin: 26px 0 8px; text-align: center; font-size: 12px; color: rgba(255,255,255,.4); }
+  footer b { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; font-size: 15px; color: rgba(255,255,255,.7); }
+  @media (max-height: 720px) { .radar { width: 150px; height: 150px; margin-bottom: 18px; } .logo { inset: 38px; border-radius: 20px; } .steps li { padding: 4px 2px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="stars" aria-hidden="true"></div>
+<main id="app" aria-live="polite">
+  <div class="radar" aria-hidden="true">
+    <div class="ring r3"></div><div class="ring"></div><div class="ring r2"></div>
+    <div class="sweep"></div>
+    <span class="blip b1"></span><span class="blip b2"></span><span class="blip b3"></span>
+    <div class="logo"></div>
+  </div>
+  <h1>ThreatLens</h1>
+  <p class="status" id="status">Waking up the secure server<span class="dots"></span></p>
+
+  <div class="bar"><span id="bar"></span></div>
+  <div class="meta"><span id="pct">0%</span><span id="elapsed">0 s</span></div>
+
+  <ul class="steps" id="steps">
+    <li><i></i>Connecting to the ThreatLens server</li>
+    <li><i></i>Starting the FastAPI backend</li>
+    <li><i></i>Loading the XGBoost network-threat model</li>
+    <li><i></i>Loading the URL classifier &amp; Scam Library</li>
+    <li><i></i>Preparing the AI security assistant</li>
+  </ul>
+
+  <p class="note">ThreatLens runs on free hosting that sleeps when nobody is using it.<br>The first visit takes about <b>30–60 seconds</b>; after that it's instant.</p>
+  <a class="skip" id="skip" href="#">Open ThreatLens now →</a>
+  <p class="slow" id="slow">This is taking longer than usual. The server may still be starting, so hang on, or <a id="retry" href="#">try opening it directly</a>.</p>
+  <footer>Designed &amp; developed by <b>Yash Deep</b></footer>
+</main>
+
+<script>
+  // Where the real app lives. ?target= lets you test against another server (e.g. localhost).
+  const params = new URLSearchParams(location.search);
+  const TARGET = (params.get("target") || "https://threatlens-3h6b.onrender.com").replace(/\/+$/, "");
+  const DEST = TARGET + (params.get("to") || "/");          // e.g. ?to=/app/library
+  const EXPECTED_S = 50;                                     // typical cold start
+
+  const $ = id => document.getElementById(id);
+  const steps = [...document.querySelectorAll("#steps li")];
+  const t0 = Date.now();
+  let ready = false, shown = 0;
+
+  $("skip").href = DEST; $("retry").href = DEST;
+
+  // Progress follows the typical cold-start time and eases towards 92% until the server really answers.
+  function tick() {
+    if (ready) return;
+    const s = (Date.now() - t0) / 1000;
+    const target = 92 * (1 - Math.exp(-s / (EXPECTED_S / 2.3)));
+    shown = Math.max(shown, target);
+    $("bar").style.width = shown.toFixed(1) + "%";
+    $("pct").textContent = Math.floor(shown) + "%";
+    $("elapsed").textContent = Math.floor(s) + " s";
+    const active = Math.min(steps.length - 1, Math.floor(shown / (92 / steps.length)));
+    steps.forEach((li, i) => { li.className = i < active ? "done" : i === active ? "active" : ""; });
+    if (s > 100) $("slow").classList.add("show");
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // Ask the server if it's awake. Render holds the request while the service boots, so each
+  // attempt may take a while; /api/ping only answers once the app (and its models) are loaded.
+  async function ping() {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 30000);
+    try {
+      const r = await fetch(TARGET + "/api/ping?t=" + Date.now(), { cache: "no-store", signal: ctrl.signal });
+      if (r.ok && (await r.json()).ok) return true;
+    } catch (e) { /* still asleep or starting */ }
+    finally { clearTimeout(timer); }
+    return false;
+  }
+
+  async function wait() {
+    while (!(await ping())) await new Promise(r => setTimeout(r, 2500));
+    ready = true;
+    document.body.classList.add("ready");
+    $("bar").style.width = "100%";
+    $("pct").textContent = "100%";
+    steps.forEach(li => li.className = "done");
+    $("status").textContent = "Ready. Opening ThreatLens…";
+    $("slow").classList.remove("show");
+    setTimeout(() => location.replace(DEST), params.has("stay") ? 1e9 : 900);
+  }
+  wait();
+</script>
+</body>
+</html>

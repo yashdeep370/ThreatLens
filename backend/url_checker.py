@@ -26,8 +26,11 @@ MAX_REDIRECTS = 5
 USER_AGENT = "Mozilla/5.0 (SecurityCheck; educational project)"
 URL_THREAT = {"phishing": "Phishing", "malware": "Malware", "defacement": "Defacement"}
 TRUSTED_DOMAINS_PATH = ROOT / "knowledge" / "trusted_domains.txt"
-# Above this ML confidence, a malicious verdict is kept even on a reputable domain.
-TRUSTED_OVERRIDE_LIMIT = 0.9
+# On a reputable domain, a malicious ML verdict is kept only when the URL itself shows
+# abuse signs (below). Otherwise reputation wins, so plain pages like docs.python.org
+# aren't flagged just because the model dislikes their path.
+RISKY_DOWNLOADS = (".exe", ".apk", ".msi", ".bat", ".scr", ".js", ".vbs", ".ps1", ".jar")
+ABUSE_FLAG_PREFIXES = ("Contains '@'", "Points directly to an executable", "Contains an embedded URL")
 
 SECURITY_HEADERS = [
     # header, label, why it matters, score penalty if missing
@@ -109,6 +112,15 @@ def _load_trusted() -> list[str]:
             if line.strip() and not line.startswith("#")]
 
 
+def _abuse_signs(url: str, flags: list[str]) -> bool:
+    """Signs a reputable domain is being misused: an open redirect to another site,
+    a hidden destination ('@') or a direct file download."""
+    if any(f.startswith(ABUSE_FLAG_PREFIXES) for f in flags):
+        return True
+    query = urlparse(url if "://" in url else "https://" + url).query.lower()
+    return any(m in query for m in ("http:", "https:", "%2f%2f", "//")) or         query.rstrip("&/").endswith(RISKY_DOWNLOADS)
+
+
 class UrlChecker:
     def __init__(self, knowledge):
         bundle = joblib.load(URL_MODEL_PATH)
@@ -134,11 +146,14 @@ class UrlChecker:
         ml_label = self.classes[proba.argmax()]
         confidence = float(proba.max())
         trusted = self.reputation(url)
+        flags = explain(url)
+        abuse = _abuse_signs(url, flags)
         label, note = ml_label, None
         if trusted and ml_label != "benign":
-            if confidence >= TRUSTED_OVERRIDE_LIMIT:
-                note = (f"Domain is on the reputable list ({trusted}), but the ML model is highly confident this "
-                        f"specific URL looks {ml_label}. It could be a compromised page or an open redirect.")
+            if abuse:
+                note = (f"Domain is on the reputable list ({trusted}), but this URL shows abuse signs "
+                        f"(redirect to another site, hidden target or file download) and the ML model "
+                        f"rates it {ml_label} ({confidence:.0%}). Reputable sites can be misused this way.")
             else:
                 label = "benign"
                 note = (f"Known reputable domain ({trusted}). The ML model leaned {ml_label} "
@@ -152,7 +167,7 @@ class UrlChecker:
             "probabilities": {c: round(float(p), 4) for c, p in zip(self.classes, proba)},
             "reputation": {"trusted": bool(trusted), "matched": trusted, "note": note},
             "model_name": self.model_name,
-            "red_flags": explain(url),
+            "red_flags": flags,
         }
 
     def live_check(self, url: str) -> dict:

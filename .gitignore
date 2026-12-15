@@ -20,3 +20,6 @@ Thumbs.db
 
 # Kept on purpose: models/ (18 MB, lets the app run right after cloning),
 # data/samples/ (demo CSVs), reports/, knowledge/
+
+# LinkedIn post assets (local only)
+linkedin/
